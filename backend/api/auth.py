@@ -1,3 +1,6 @@
+import re
+import unicodedata
+
 from fastapi import APIRouter, Depends, HTTPException, Response
 from sqlalchemy.orm import Session
 
@@ -9,11 +12,29 @@ from ..core.config import (
     set_jwt_cookie,
 )
 from ..core.database import get_db_session
-from ..models.models import User
+from ..models.models import User, Organization, OrganizationMember
 from ..schemas.auth import LoginRequest, UserCreate, UserResponse
 
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
+
+
+def generate_unique_slug(db: Session, name: str) -> str:
+    normalized = unicodedata.normalize("NFKD", name)
+    normalized = normalized.encode("ascii", "ignore").decode("ascii")
+    base_slug = re.sub(r"[^a-z0-9]+", "-", normalized.lower()).strip("-")
+
+    if not base_slug:
+        base_slug = "workspace"
+
+    slug = base_slug
+    counter = 1
+
+    while db.query(Organization).filter(Organization.slug == slug).first():
+        counter += 1
+        slug = f"{base_slug}-{counter}"
+
+    return slug
 
 
 @router.get("/test")
@@ -31,16 +52,44 @@ def register_user(
     if existing_user:
         raise HTTPException(status_code=400, detail="Email already registered")
 
-    new_user = User(
-        email=user.email,
-        hashed_password=hash_password(user.password),
+    organization_name = (
+        user.organization_name.strip()
+        if user.organization_name and user.organization_name.strip()
+        else f"{user.email.split('@')[0]} Workspace"
     )
 
-    db.add(new_user)
-    db.commit()
-    db.refresh(new_user)
+    try:
+        new_user = User(
+            email=user.email,
+            hashed_password=hash_password(user.password),
+        )
 
-    return new_user
+        db.add(new_user)
+        db.flush()
+
+        organization = Organization(
+            name=organization_name,
+            slug=generate_unique_slug(db, organization_name),
+        )
+
+        db.add(organization)
+        db.flush()
+
+        membership = OrganizationMember(
+            user_id=new_user.id,
+            organization_id=organization.id,
+            role="owner",
+        )
+
+        db.add(membership)
+        db.commit()
+        db.refresh(new_user)
+
+        return new_user
+
+    except Exception:
+        db.rollback()
+        raise
 
 
 @router.post("/login", response_model=dict)

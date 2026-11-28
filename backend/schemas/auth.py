@@ -1,4 +1,4 @@
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field
 
 
 class LoginRequest(BaseModel):
@@ -16,3 +16,8 @@ class UserResponse(BaseModel):
 class UserCreate(BaseModel):
     email: str
     password: str
+    organization_name: str | None = Field(
+        default=None,
+        min_length=1,
+        max_length=128,
+    )
