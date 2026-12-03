@@ -1,3 +1,4 @@
+
 from datetime import datetime, timezone
 
 from sqlalchemy import (
@@ -9,7 +10,6 @@ from sqlalchemy import (
     JSON,
     ForeignKey,
 )
-
 from sqlalchemy.orm import relationship, synonym
 
 from backend.core.database import Base
@@ -18,9 +18,12 @@ from backend.core.database import Base
 class Alert(Base):
     __tablename__ = "alerts"
 
-    id = Column(
+    id = Column(Integer, primary_key=True, index=True)
+
+    organization_id = Column(
         Integer,
-        primary_key=True,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=True,
         index=True,
     )
 
@@ -42,10 +45,6 @@ class Alert(Base):
         default="warning",
     )
 
-    # Compatibility with older tests/code.
-    #
-    # "level" is an alias for "severity".
-    # It does NOT create a second database column.
     level = synonym("severity")
 
     message = Column(
@@ -87,3 +86,5 @@ class Alert(Base):
         "Metric",
         backref="alerts",
     )
+
+    organization = relationship("Organization")

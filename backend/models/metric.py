@@ -1,10 +1,16 @@
-"""Metric database model."""
 
-# pylint: disable=too-few-public-methods
+"""Metric database model."""
 
 from datetime import datetime, timezone
 
-from sqlalchemy import Column, DateTime, Float, Integer
+from sqlalchemy import (
+    Column,
+    DateTime,
+    Float,
+    ForeignKey,
+    Integer,
+)
+from sqlalchemy.orm import relationship
 
 from backend.core.database import Base
 
@@ -15,6 +21,12 @@ class Metric(Base):
     __tablename__ = "metrics"
 
     id = Column(Integer, primary_key=True, index=True)
+    organization_id = Column(
+        Integer,
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        nullable=True,
+        index=True,
+    )
     timestamp = Column(
         DateTime,
         default=lambda: datetime.now(timezone.utc),
@@ -24,3 +36,5 @@ class Metric(Base):
     disk = Column(Float, default=0.0)
     network = Column(Float, default=0.0)
     temperature = Column(Float, default=0.0)
+
+    organization = relationship("Organization")
