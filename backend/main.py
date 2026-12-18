@@ -6,6 +6,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from backend.api.alerts import router as alerts_router
 from backend.api.auth import router as auth_router
+from backend.api.devices import router as devices_router
 from backend.api.metrics import router as metrics_router
 from backend.api.organization import router as organization_router
 from backend.api.organizations import router as organizations_router
@@ -34,6 +35,7 @@ app.add_middleware(
 
 app.include_router(metrics_router)
 app.include_router(alerts_router)
+app.include_router(devices_router)
 app.include_router(predict_router)
 app.include_router(auth_router)
 app.include_router(users_router)

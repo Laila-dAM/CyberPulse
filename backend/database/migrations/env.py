@@ -10,6 +10,7 @@ from backend.core.database import Base
 import backend.models.metric
 import backend.models.alert
 import backend.models.models
+import backend.models.device
 
 
 config = context.config
